@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Shot, Twenty-One Balls — Model M, top view</title>
+<style>
+  :root{--bg:#15171a;--panel:#1e2126;--line:#2e333a;--ink:#e9ecef;--dim:#99a2ad;
+        --accent:#d8a657;--good:#7fb069;--bad:#d16666}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  #wrap{display:flex;height:100%}
+  #view{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;padding:18px;position:relative}
+  canvas{max-width:100%;max-height:100%;border-radius:6px;cursor:crosshair}
+  #hud{position:absolute;top:22px;left:26px;pointer-events:none;font-variant-numeric:tabular-nums;
+       text-shadow:0 1px 3px rgba(0,0,0,.85)}
+  #hud .t{font-size:26px;font-weight:600}
+  #hud .c{font-size:15px;color:var(--accent)}
+  #panel{width:300px;flex:none;background:var(--panel);border-left:1px solid var(--line);
+    padding:16px 16px 22px;overflow-y:auto}
+  h1{font-size:15px;margin:0 0 2px}
+  .sub{font-size:12px;color:var(--dim);margin:0 0 14px}
+  fieldset{border:0;border-top:1px solid var(--line);margin:0 0 12px;padding:12px 0 0}
+  legend{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+  label{display:block;margin:10px 0 2px;font-size:12px;color:var(--dim)}
+  .row{display:flex;align-items:center;gap:8px}
+  input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
+  .val{width:88px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+  button{background:#2b3037;color:var(--ink);border:1px solid var(--line);border-radius:7px;
+    padding:8px 12px;font-size:13px;cursor:pointer}
+  button:hover{background:#343a43}
+  button.primary{background:var(--accent);color:#1a1a1a;border-color:var(--accent);font-weight:600}
+  .btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .pill{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;background:#2b3037;color:var(--dim);margin-right:4px}
+  #verdict{margin-top:10px;font-size:13px;font-weight:600}
+  .ok{color:var(--good)} .no{color:var(--bad)}
+  #log{margin-top:10px;max-height:170px;overflow-y:auto;font-size:12px;font-variant-numeric:tabular-nums;
+       border-top:1px solid var(--line);padding-top:8px}
+  #log div{display:flex;justify-content:space-between;color:var(--dim)}
+  #log div span:first-child{color:var(--ink)}
+  .note{font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5}
+  @media (max-width:820px){#wrap{flex-direction:column}#panel{width:100%;border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="view">
+    <canvas id="cv"></canvas>
+    <div id="hud"><div class="t" id="hudTime">0.000 s</div><div class="c" id="hudCount">0 / 21 potted</div></div>
+  </div>
+  <div id="panel">
+    <h1>Model M, top view</h1>
+    <p class="sub">Drag any ball to move it. Every path below is computed by the paper's dynamics, live.</p>
+
+    <fieldset>
+      <legend>The stroke</legend>
+      <label>Cue speed</label>
+      <div class="row"><input type="range" id="v0" min="4" max="16" step="0.01" value="12"><span class="val" id="v0v">12.00 m/s</span></div>
+      <label>Angle, offset from the exact shot</label>
+      <div class="row"><input type="range" id="dphi" min="-3" max="3" step="0.001" value="0"><span class="val" id="dphiv">0.000 mrad</span></div>
+      <div class="btns">
+        <button class="primary" id="fire">Play</button>
+        <button id="pause">Pause</button>
+        <button id="reset">Exact shot</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Playback</legend>
+      <label>Speed</label>
+      <div class="row"><input type="range" id="speed" min="0" max="4" step="1" value="2"><span class="val" id="speedv">1/4</span></div>
+      <div class="btns">
+        <button id="rewind">Restart</button>
+        <button id="traces">Hide paths</button>
+        <button id="ghost">Show full paths</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Result</legend>
+      <div><span class="pill" id="pEvents">0 events</span><span class="pill" id="pTime">0.00 s</span></div>
+      <div id="verdict"></div>
+      <div id="log"></div>
+    </fieldset>
+
+    <p class="note">Measured here: the angle window is about 1 mrad wide (roughly &minus;0.05 to +0.95 mrad), the cue ball may move only &minus;0.12 to +0.72 mm across the table, and the cue speed must lie between 11.12 and 12.97 m/s. A second band of angles near +1.25 to +1.79 mrad clears as well.</p>
+  </div>
+</div>
+
+<script type="module">
+import { L, W, R, A, V_MIN, POCKETS, POCKET_NAMES, EXACT, NAMES, runShot, stateAt } from './model_m.mjs';
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const COLOURS = ["#f2efe4", ...Array(15).fill("#b01818"), "#e0b020","#139040","#7a4a1c","#1a46c8","#ef88a0","#1a1a1a"];
+const SPEEDS = [0.1, 0.2, 0.25, 0.5, 1], SPEED_LABELS = ["1/10","1/5","1/4","1/2","1x"];
+
+let layout = {cue: EXACT.cue.slice(), balls: EXACT.balls.map(b=>b.slice())};
+let shot = null, playT = 0, playing = false, speedIdx = 2, showTraces = true, ghost = false;
+let drag = null, last = performance.now();
+
+/* ---------- geometry ---------- */
+const MARGIN = 0.16;                       // metres of table surround drawn
+let S = 200, OX = 0, OY = 0;               // pixels per metre, origin
+function fit(){
+  const vw = $('view').clientWidth - 36, vh = $('view').clientHeight - 36;
+  S = Math.min(vw/(L+2*MARGIN), vh/(W+2*MARGIN));
+  cv.width = Math.round((L+2*MARGIN)*S*devicePixelRatio);
+  cv.height = Math.round((W+2*MARGIN)*S*devicePixelRatio);
+  cv.style.width = Math.round((L+2*MARGIN)*S)+"px";
+  cv.style.height = Math.round((W+2*MARGIN)*S)+"px";
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  OX = MARGIN*S; OY = MARGIN*S;
+}
+const px = x => OX + x*S;
+const py = y => OY + (W - y)*S;             // y up the screen
+const mx = cx => (cx - OX)/S;
+const my = cy => W - (cy - OY)/S;
+
+/* ---------- simulate ---------- */
+function compute(){
+  shot = runShot({v0: +$('v0').value, dphi: +$('dphi').value*1e-3, dx:0, dy:0, layout});
+  playT = 0;
+  const pot = shot.sim.pocketed;
+  $('pEvents').textContent = shot.events + " events";
+  $('pTime').textContent = shot.tEnd.toFixed(2) + " s";
+  const v = $('verdict');
+  if (pot.length === 21){ v.className="ok"; v.textContent = "Total clearance: all 21 potted."; }
+  else { v.className="no"; v.textContent = pot.length + " of 21 potted — the clearance fails."; }
+  const log = $('log'); log.innerHTML = "";
+  pot.forEach((p,i)=>{
+    const d = document.createElement('div');
+    d.innerHTML = `<span>${i+1}. ${p.name}</span><span>${p.t.toFixed(3)} s · ${p.pocket}</span>`;
+    log.appendChild(d);
+  });
+  if (!pot.length) log.innerHTML = '<div><span>nothing potted</span><span></span></div>';
+  buildPaths();
+}
+
+let paths = [];
+function buildPaths(){
+  const dt = 1/120, n = Math.ceil(shot.tEnd/dt)+1;
+  paths = NAMES.map(()=>[]);
+  for (let i=0;i<n;i++){
+    const st = stateAt(shot.snaps, i*dt);
+    st.forEach(([x,y,act],k)=>{ if(act) paths[k].push([x,y,i*dt]); });
+  }
+}
+
+/* ---------- draw ---------- */
+function draw(){
+  const CH = 0.042;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  // rails
+  ctx.fillStyle = "#4a1c0c";
+  ctx.fillRect(px(0)-CH*S-10, py(W)-CH*S-10, (L+2*CH)*S+20, (W+2*CH)*S+20);
+  // cushions
+  ctx.fillStyle = "#0e5c33";
+  ctx.fillRect(px(0)-CH*S, py(W)-CH*S, (L+2*CH)*S, (W+2*CH)*S);
+  // bed
+  ctx.fillStyle = "#14683a";
+  ctx.fillRect(px(0), py(W), L*S, W*S);
+  // baulk line and D, for a snooker feel
+  ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(px(0.737), py(0)); ctx.lineTo(px(0.737), py(W)); ctx.stroke();
+  // pockets
+  POCKETS.forEach(([x,y])=>{
+    ctx.beginPath(); ctx.arc(px(x), py(y), 0.055*S, 0, 7); ctx.fillStyle = "#07090a"; ctx.fill();
+  });
+
+  const st = shot ? stateAt(shot.snaps, playT) : null;
+
+  // paths
+  if (showTraces && shot){
+    paths.forEach((p,k)=>{
+      if (p.length < 2) return;
+      ctx.beginPath();
+      let started = false;
+      for (const [x,y,t] of p){
+        if (!ghost && t > playT) break;
+        if (!started){ ctx.moveTo(px(x),py(y)); started = true; } else ctx.lineTo(px(x),py(y));
+      }
+      ctx.strokeStyle = k===0 ? "rgba(160,200,255,.85)" : "rgba(240,176,96,.45)";
+      ctx.lineWidth = k===0 ? 1.6 : 1.1;
+      ctx.stroke();
+    });
+  }
+
+  // aim line
+  if (!playing && playT === 0){
+    const phi = EXACT.phi + (+$('dphi').value)*1e-3;
+    ctx.beginPath();
+    ctx.moveTo(px(layout.cue[0]), py(layout.cue[1]));
+    ctx.lineTo(px(layout.cue[0] + 3.2*Math.cos(phi)), py(layout.cue[1] + 3.2*Math.sin(phi)));
+    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.setLineDash([6,6]); ctx.lineWidth = 1;
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // balls
+  const pts = st || [[layout.cue[0],layout.cue[1],true], ...layout.balls.map(b=>[b[0],b[1],true])];
+  pts.forEach(([x,y,act],k)=>{
+    if (!act) return;
+    ctx.beginPath(); ctx.arc(px(x), py(y), R*S, 0, 7);
+    ctx.fillStyle = COLOURS[k]; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.stroke();
+    // a small highlight
+    ctx.beginPath(); ctx.arc(px(x)-R*S*0.3, py(y)-R*S*0.3, R*S*0.28, 0, 7);
+    ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.fill();
+  });
+
+  const potted = shot ? shot.sim.pocketed.filter(p=>p.t<=playT).length : 0;
+  $('hudTime').textContent = playT.toFixed(3) + " s";
+  $('hudCount').textContent = potted + " / 21 potted";
+}
+
+/* ---------- dragging ---------- */
+function ballAt(cx, cy){
+  const x = mx(cx), y = my(cy);
+  if (Math.hypot(x-layout.cue[0], y-layout.cue[1]) < R*1.8) return -1;
+  for (let i=0;i<layout.balls.length;i++)
+    if (Math.hypot(x-layout.balls[i][0], y-layout.balls[i][1]) < R*1.8) return i;
+  return null;
+}
+cv.addEventListener('pointerdown', e=>{
+  const r = cv.getBoundingClientRect();
+  const k = ballAt(e.clientX-r.left, e.clientY-r.top);
+  if (k === null) return;
+  drag = k; playing = false; playT = 0; cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e=>{
+  if (drag === null) return;
+  const r = cv.getBoundingClientRect();
+  const x = Math.max(R, Math.min(L-R, mx(e.clientX-r.left)));
+  const y = Math.max(R, Math.min(W-R, my(e.clientY-r.top)));
+  if (drag === -1) layout.cue = [x,y]; else layout.balls[drag] = [x,y];
+  draw();
+});
+cv.addEventListener('pointerup', ()=>{ if (drag !== null){ drag = null; compute(); draw(); } });
+
+/* ---------- wiring ---------- */
+function syncLabels(){
+  $('v0v').textContent = (+$('v0').value).toFixed(2)+" m/s";
+  $('dphiv').textContent = (+$('dphi').value).toFixed(3)+" mrad";
+  $('speedv').textContent = SPEED_LABELS[speedIdx];
+}
+['v0','dphi'].forEach(id => $(id).addEventListener('input', ()=>{ syncLabels(); playing=false; playT=0; compute(); }));
+$('speed').addEventListener('input', e=>{ speedIdx = +e.target.value; syncLabels(); });
+$('fire').addEventListener('click', ()=>{ if (playT >= shot.tEnd-1e-9) playT = 0; playing = true; });
+$('pause').addEventListener('click', ()=>{ playing = !playing; });
+$('rewind').addEventListener('click', ()=>{ playT = 0; playing = false; });
+$('traces').addEventListener('click', e=>{ showTraces = !showTraces; e.target.textContent = showTraces?"Hide paths":"Show paths"; });
+$('ghost').addEventListener('click', e=>{ ghost = !ghost; e.target.textContent = ghost?"Trail only":"Show full paths"; });
+$('reset').addEventListener('click', ()=>{
+  layout = {cue: EXACT.cue.slice(), balls: EXACT.balls.map(b=>b.slice())};
+  $('v0').value = 12; $('dphi').value = 0; syncLabels(); playing = false; playT = 0; compute();
+});
+addEventListener('resize', ()=>{ fit(); draw(); });
+
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt = Math.min((now-last)/1000, 0.1); last = now;
+  if (playing && shot){
+    playT += dt*SPEEDS[speedIdx];
+    if (playT >= shot.tEnd){ playT = shot.tEnd; playing = false; }
+  }
+  draw();
+}
+fit(); syncLabels(); compute(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
