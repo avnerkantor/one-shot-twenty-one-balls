@@ -20,8 +20,11 @@ keywords:
   - reproducibility
 preferred-citation:
   type: article
-  title: "One Shot, Twenty-One Balls: Existence and Rarity of a Total Clearance in a Single Stroke of Snooker"
+  title: "One Shot, Twenty-One Balls: A Computer-Assisted Proof of a
+    Single-Stroke Total Clearance in an Idealized Model of Snooker"
   authors:
     - family-names: Kantor
       given-names: Avner
   year: 2026
+  journal: "arXiv preprint"
+  url: "https://arxiv.org/abs/2607.12995"

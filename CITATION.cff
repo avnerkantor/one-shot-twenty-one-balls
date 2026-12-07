@@ -32,7 +32,7 @@ keywords:
   - semialgebraic sets
   - Monte Carlo
   - rare events
-version: v2.2
+version: v2.3
 doi: 10.5281/zenodo.24246108
 # Release v2.0 is archived as doi:10.5281/zenodo.23816267. The tag v2.1 was
 # never released: its certificates came from certifiers with a precision
