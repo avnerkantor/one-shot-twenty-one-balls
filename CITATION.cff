@@ -32,10 +32,10 @@ keywords:
   - semialgebraic sets
   - Monte Carlo
   - rare events
-version: v2.3
-doi: 10.5281/zenodo.24950606
-# The concept DOI, which always resolves to the latest release, is
-# doi:10.5281/zenodo.23816266. Earlier releases: v2.2 is archived as
+version: v2.4
+doi: 10.5281/zenodo.23816266
+# This is the concept DOI, which always resolves to the latest release.
+# Earlier releases: v2.3 is archived as doi:10.5281/zenodo.24950606, v2.2 as
 # doi:10.5281/zenodo.24246108 and v2.0 as doi:10.5281/zenodo.23816267. The tag
 # v2.1 was never released: its certificates came from certifiers with a
 # precision defect (see proof/certificates/README.md).
