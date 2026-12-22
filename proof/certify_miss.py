@@ -322,7 +322,7 @@ def geometry_cf(w, phic, h, plan_t):
     """geometry() over the directions phic +/- h, with every quantity
     carried as a centred form in the direction (the class CF of
     certify_window.py, or its Taylor models with CERT_TM_DEGREE). Plain
-    intervals cannot decide a box wider than about 1e-80 rad, because the
+    intervals cannot decide a box wider than about 1e-76 rad, because the
     chain multiplies a direction error by 3e40; centred forms carry the
     dependence on the direction and decide intervals of 1e-43 rad. The
     logic is that of geometry(): returns normally if every designated

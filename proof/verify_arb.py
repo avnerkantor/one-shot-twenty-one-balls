@@ -977,6 +977,8 @@ def miss_interval(data, plan, a, b, N, depth=0, max_depth=16):
     """Number of intervals on which a miss is verified, their union being
     phi* + [a, b] (a < b exact rationals). An undecided interval is cut at
     its exact midpoint; the two halves share that point."""
+    if not a < b:
+        raise Fail("interval endpoints out of order")
     phistar = Fraction(float(data["phi"]))
     try:
         Geometry(data, plan, *domain(phistar, a, b), N, miss_ok=True)

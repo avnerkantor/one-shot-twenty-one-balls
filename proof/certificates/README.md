@@ -136,7 +136,7 @@ to the theorems.
 Theorem C(ii) were certified on boxes of half-width 1e-90 only. The
 theorem now also covers the intervals `phi* + [9.0455e-43, 1.6e-42]`
 and `phi* + [-4e-43, -4.3587e-44]` that adjoin the window. Plain
-intervals cannot decide a box wider than about 1e-80 rad there, so
+intervals cannot decide a box wider than about 1e-76 rad there, so
 `certify_miss.py interval A B` carries the geometry in the centred
 forms of `certify_window.py` and bisects where undecided (outputs
 `miss/interval_*.txt`, 12 and 11 pieces), and `verify_arb.py miss`

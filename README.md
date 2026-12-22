@@ -41,10 +41,11 @@ paths are as planned for the whole angle box. It also proves that no
 two balls are ever within one diameter of each other at the same
 instant for any speed in the range.
 
-**The window of directions.** The strokes that realise the witness's
+**The window of directions.** Take the strokes that realise the witness's
 event list (every object ball has exactly its events of the list, in order, and
-the cue ball has its own first)
-have directions in `phi* + [-4.3586e-44, 9.0454e-43]` rad, a window
+the cue ball has its own first). The connected set of them that contains
+the witness stroke
+has directions in `phi* + [-4.3586e-44, 9.0454e-43]` rad, a window
 `9.481e-43` rad wide to four significant figures, at every speed in
 the ribbon. [`proof/certify_window.py`](proof/certify_window.py)
 certifies the whole rectangle of speeds times directions using
@@ -92,8 +93,9 @@ defined to its end (a cue ball that stops exactly on a cushion line
 would leave it undefined).
 
 The box theorem is a rigorous replay of the stroke in interval
-arithmetic, checked by two independent programs written against
-different interval libraries
+arithmetic, checked by two programs that share no code and are written
+against different interval libraries (both largely with the same AI
+assistant, from the same description of the model)
 ([`proof/crosscheck_arb.py`](proof/crosscheck_arb.py) also checks the
 other statements at 56 single strokes with the Arb certifier):
 
@@ -171,7 +173,7 @@ python proof/verify_arb.py all
 python proof/test_verify_arb.py
 
 # cross-check of the ribbon, window, lower edge and cluster at 56 single
-# strokes with the Arb certifier (about a minute)
+# strokes with the Arb certifier (a few seconds)
 python proof/crosscheck_arb.py
 # containment tests of the Taylor models (about three minutes)
 python proof/test_taylor_models.py
@@ -260,7 +262,9 @@ and some seeds dead-end.
 ## Reproduce the simulations and figures
 
 ```bash
-python simulation/mc_break.py 30000        # P(k) from the opening break (resumable; one seed, 20260712)
+# P(k) from the opening break (one seed, 20260712). The run is resumable: it continues from
+# simulation/mc_results.json if that file exists, so delete the file to regenerate the stored run.
+python simulation/mc_break.py 30000
 python simulation/mc_break.py 1200 sens    # friction x restitution sensitivity grid
 python simulation/mc_random_layouts.py 25000 1 run_1.json   # random layouts (seeds 1 to 8 were used)
 python figures/make_figures.py             # witness layout + P(k) figure
@@ -287,7 +291,7 @@ log10 P(k) per ball).
 **Are random layouts friendlier?** Not in the tail. Each trial places
 all 22 balls at random and plays a random stroke. In 200,000 trials,
 random layouts beat the break by a factor of two or three for two to
-six balls. That advantage fades as the count grows. The best stroke
+six balls. The best stroke
 potted nine balls. Extrapolating the fitted line to all twenty-one
 gives about 4 x 10^-12, the same as for the break; the paper attaches
 no weight to either number.
