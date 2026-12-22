@@ -64,6 +64,13 @@ mp.prec = PREC
 # from V0*. Used where a theorem states a decimal speed: V0* is a
 # binary64 number and is not exactly 11.9.
 V_ABS = os.environ.get("CERT_V_ABS") == "1"
+# CERT_CLOSED=1: closed mode, for the lower edge of the ribbon. The claim
+# is then about the strokes of the rectangle whose speed exceeds the
+# critical speed V_c of their direction, and only about them. For such a
+# stroke every squared speed at the end of a piece is positive (lemma on
+# speed scaling), so the part of an enclosure of a squared speed that lies
+# below zero contains no value taken by such a stroke and is discarded.
+CLOSED = os.environ.get("CERT_CLOSED") == "1"
 
 L = iv.mpf("3.569")
 W = iv.mpf("1.778")
@@ -187,9 +194,14 @@ def plan_events(w):
 # checks it against every other ball. For the report only, note_tail()
 # records whether these extra events can come before the last pocketing.
 TAIL = {}
+MAX_TAIL = 400      # cushion contacts of the cue ball after its last planned event
 
 
-def note_tail(potted, wall_times, stop_time):
+def note_tail(potted, wall_times, stop_time, n_walls=None, end=None):
+    """wall_times: the cushion contacts of the tail that may precede the
+    last pocketing. n_walls: all cushion contacts of the tail, the same
+    number for every stroke of the set. end: "rest" or "pocketed", how
+    the motion of the cue ball ends, proved for every stroke of the set."""
     t_lo = max(lo(p[2]) for p in potted)   # no stroke has its last pocketing before this
     t_hi = max(hi(p[2]) for p in potted)   # ... or after this
 
@@ -202,12 +214,16 @@ def note_tail(potted, wall_times, stop_time):
     TAIL.clear()
     TAIL["walls"] = [when(T) for T in wall_times]
     TAIL["stop"] = "after" if stop_time is None else when(stop_time)
+    TAIL["n_walls"] = n_walls
+    TAIL["end"] = end
 
 
 def tail_report(tails):
     """One line for a list of TAIL records (one per certified piece)."""
     walls = max(len([x for x in t["walls"] if x != "after"]) for t in tails)
     stops = {t["stop"] for t in tails}
+    verb = "is pocketed" if {t["end"] for t in tails} == {"pocketed"} else (
+        "comes to rest" if {t["end"] for t in tails} == {"rest"} else "ends its motion")
     if stops == {"before"}:
         st = "before the last pocketing, for every stroke"
     elif stops == {"after"}:
@@ -215,7 +231,21 @@ def tail_report(tails):
     else:
         st = "before the last pocketing for some strokes at most (not decided)"
     return (f"cushion contacts that may precede the last pocketing: "
-            f"{walls}; it comes to rest {st}")
+            f"{walls}; it {verb} {st}")
+
+
+def tail_end_report(tails):
+    """One line saying how the motion of the cue ball ends. Every piece
+    was followed to the end, so the evolution is defined, with finitely
+    many events, for every stroke."""
+    ns = sorted({t["n_walls"] for t in tails})
+    ends = sorted({t["end"] for t in tails})
+    n = str(ns[0]) if len(ns) == 1 else f"{ns[0]} to {ns[-1]} (constant on each piece)"
+    how = {"rest": "comes to rest clear of every cushion line and pocket disk",
+           "pocketed": "enters a pocket disk transversally"}
+    return (f"{n} cushion contact(s) in all after its last planned event, each "
+            f"transversal and alone; then it "
+            + " or ".join(how[e] for e in ends) + ", for every stroke")
 
 
 # ---------------------------------------------------------------- pieces
@@ -235,6 +265,8 @@ def travel(v, s):
     """Speed after free flight over arc length s (must stay positive)."""
     arg = v * v - 2 * A * s
     if not pos(arg):
+        if CLOSED and hi(arg) > 0:
+            return iv.sqrt(iv.mpf([0, hi(arg)]))
         raise Fail("a ball may stop before its next event")
     return iv.sqrt(arg)
 
@@ -313,6 +345,27 @@ def passes_beyond(P, u, Q, rad, s):
     disc = b * b - (d[0] * d[0] + d[1] * d[1] - rad * rad)
     root = iv.sqrt(iv.mpf([0, max(hi(disc), 0)]))
     return pos(-b - root - s)
+
+
+def cue_pocketed(pc, stop_s):
+    """(k, s) if the cue ball on the piece pc provably enters the disk of
+    pocket k, transversally and still moving, at arc length s, before
+    every cushion line and every other pocket disk; None otherwise."""
+    best = None
+    for k, Q in enumerate(POCKETS):
+        try:
+            d = first_contact(pc.P, pc.u, Q, RHO)
+        except Fail:
+            continue
+        if d is not None and (best is None or hi(d) < hi(best[1])):
+            best = (k, d)
+    if best is None or not pos(stop_s - best[1]):
+        return None
+    try:
+        check_single(pc, best[1], ignore_pocket=best[0])
+    except Fail:
+        return None
+    return best
 
 
 def build(w, V, PHI, plan):
@@ -412,33 +465,60 @@ def build(w, V, PHI, plan):
     if len(potted) != n:
         raise Fail("plan does not pocket every object ball")
     t_end = max(hi(p[2]) for p in potted)
-    # extend the cue (the only ball left) until every stroke has finished
+    # Follow the cue ball to the end of its motion: through its cushion
+    # contacts until it comes to rest or is pocketed. Every step is
+    # decided for all strokes at once (strict inequalities), so the cue
+    # ball never stops on a cushion line, never meets two cushion lines
+    # or a cushion line and a pocket circle at once, and the evolution is
+    # defined to its end. Only the pieces that can coexist with an object
+    # ball (those starting before t_end) are kept for the pair checks.
     pc = cur["cue"]
     wall_times, stop_time = [], None
-    while True:
+    n_walls, tail_end = 0, None
+    live = True                                   # pc is in `pieces`
+    for _ in range(MAX_TAIL):
         stop_s = pc.v0 * pc.v0 / (2 * A)          # arc length until it stops
         best = None
         for wall in WALLS:
             d = wall_distance(pc.P, pc.u, wall)
             if d is not None and (best is None or hi(d) < hi(best[1])):
                 best = (wall, d)
+        if best is None:
+            raise Fail("cue: no cushion ahead")
         wall, s = best
-        if pos(s - stop_s):                       # comes to rest first
-            check_single(pc, stop_s)
+        if pos(s - stop_s):                       # no cushion before the stop
+            try:
+                check_single(pc, stop_s)
+            except Fail:
+                pk = cue_pocketed(pc, stop_s)
+                if pk is None:
+                    raise
+                end_piece(pc, pk[1], "x")
+                tail_end = "pocketed"
+                break
             pc.ell, pc.v1, pc.e1 = stop_s, Z, "x"
             pc.t1 = pc.t0 + pc.v0 / A
             stop_time = pc.t1
-            if lo(pc.t1) <= t_end:
+            if live and lo(pc.t1) <= t_end:
                 P = (pc.P[0] + stop_s * pc.u[0], pc.P[1] + stop_s * pc.u[1])
                 pieces["cue"].append(Piece("cue", "rest", P, pc.t1, "x"))
+            tail_end = "rest"
             break
         if not pos(stop_s - s):
             raise Fail("cue may stop exactly at a cushion")
-        check_single(pc, s, ignore_wall=wall[0])
-        C = list(end_piece(pc, s, "x"))
-        if lo(pc.t1) > t_end:
+        try:
+            check_single(pc, s, ignore_wall=wall[0])
+        except Fail:
+            pk = cue_pocketed(pc, stop_s)
+            if pk is None:
+                raise
+            end_piece(pc, pk[1], "x")
+            tail_end = "pocketed"
             break
-        wall_times.append(pc.t1)
+        C = list(end_piece(pc, s, "x"))
+        n_walls += 1
+        if lo(pc.t1) <= t_end:
+            wall_times.append(pc.t1)
         C[wall[1]] = wall[2]
         ux, uy = pc.u
         if wall[1] == 0:
@@ -448,9 +528,13 @@ def build(w, V, PHI, plan):
         f = iv.sqrt(ux * ux + uy * uy)
         np_ = Piece("cue", "move", tuple(C), pc.t1, "x")
         np_.u, np_.v0 = (ux / f, uy / f), f * pc.v1
-        pieces["cue"].append(np_)
+        live = live and lo(pc.t1) <= t_end
+        if live:
+            pieces["cue"].append(np_)
         pc = np_
-    note_tail(potted, wall_times, stop_time)
+    if tail_end is None:
+        raise Fail("cue: too many cushion contacts after its last planned event")
+    note_tail(potted, wall_times, stop_time, n_walls, tail_end)
     return pieces, same_start, designed, potted, t_end
 
 
@@ -644,6 +728,7 @@ def main():
           f"a lower bound, rounded down)")
     print(f"all pocketed by time        : {up(t_end, 8)} s (an upper bound, rounded up)")
     print(f"cue ball after its last planned event: {tail_report([tail])}")
+    print(f"cue ball to the end of its motion: {tail_end_report([tail])}")
     print(f"wall time                   : {time.time() - t0:.1f} s")
     print("\nCERTIFIED: every stroke in the strip pockets all "
           f"{len(potted)} object balls.")

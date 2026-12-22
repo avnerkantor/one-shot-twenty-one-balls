@@ -1,0 +1,18 @@
+test_verify_arb.py  negative controls, Arb ball arithmetic, 600 bits
+  control: chain, V0 in [10, 10.1], box of 1e-90                     accepted
+  chain: directions just above the window                            refused (b20: cushion right not excluded before pocket C-br)
+  chain: directions just below the window                            refused (b20: cushion bottom not excluded before pocket C-br)
+  chain: one direction above the window (phi* + 9.0455e-43)          refused (b20: cushion right not excluded before pocket C-br)
+  chain: speeds down to 9.3212, below V_c(phi*)                      refused (speeds [9.3212, 9.32120000052452]: a ball may stop before the end of its piece)
+  chain: one speed below V_c(phi*), 9.32127016                       refused (speeds [9.32127016, 9.32127016]: a ball may stop before the end of its piece)
+  chain: last pocket of the plan replaced by another                 refused (event 61: b17 into M-t: tangency not excluded)
+  chain: last cushion contact removed from the plan                  refused (b18: cushion left not excluded before pocket C-bl)
+  chain: one ball moved by 1e-12 m                                   refused (cue: cushion top not excluded before wall left)
+  chain: direction changed by 1e-15 rad                              refused (event 15: cue onto b7: tangency not excluded)
+  chain: closed mode, directions above the window                    refused (b20: cushion right not excluded before pocket C-br)
+  cluster: directions phi + [9.15e-4, 3e-3]                          refused (event 14: b0 into M-t: tangency not excluded)
+  cluster: directions phi + [-1e-3, -2.5e-5]                         refused (event 18: cue onto b18: approach undecided)
+  cluster: one ball moved by 2 mm                                    refused (event 10: cue onto b11: approach undecided)
+  cluster: last planned cushion of the cue ball replaced             refused (the cue ball's cushion contacts differ from the plan)
+
+ALL CONTROLS BEHAVE: the true statement is accepted, the 14 others are refused.

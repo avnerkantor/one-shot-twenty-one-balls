@@ -6,6 +6,7 @@ piece pairs examined        : 2655 (43 needed a timing argument)
 min pocket entry speed      : 0.386874 m/s (slowest stroke; a lower bound, rounded down)
 all pocketed by time        : 6.4264026 s (an upper bound, rounded up)
 cue ball after its last planned event: cushion contacts that may precede the last pocketing: 0; it comes to rest before the last pocketing, for every stroke
-wall time                   : 5.5 s
+cue ball to the end of its motion: 0 cushion contact(s) in all after its last planned event, each transversal and alone; then it comes to rest clear of every cushion line and pocket disk, for every stroke
+wall time                   : 1.5 s
 
 CERTIFIED: every stroke in the strip pockets all 21 object balls.

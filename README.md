@@ -63,20 +63,37 @@ encloses it: `V_c(phi*) = 9.32127016844677` m/s, and `V_c` lies in
 `[9.32035, 9.32132]` m/s across the window. The rectangle
 `[9.321315, 12]` m/s times the window is certified, and along `phi*`
 the ribbon is certified down to `9.3212701695` m/s, which is `1.05e-9`
-m/s above `V_c(phi*)`. The success set has Lebesgue measure at least
-`2.53e-42` (m/s times rad).
+m/s above `V_c(phi*)`. A closed-mode certificate then reaches the edge
+itself: for every direction of the window, every stroke with
+`V_c(phi) < V0 <= 9.321315` realises the event list. So over the
+window the strokes that realise the list are exactly those with
+`V0 > V_c(phi)`, and they have Lebesgue measure between `2.5397e-42`
+and `2.5407e-42` (m/s times rad).
 [`analysis/first_order.py`](analysis/first_order.py) explains the size
 of the window by composing first-order transfer maps along the chain;
 the dominant factor per thin cut is `c*l/(2R cos(theta))`, between 16.8
 and 240 in this witness, and the composed maps reproduce the exact
 sensitivity of `3.184e40` m/rad to four figures.
 
+**Every statement is verified twice.** The ribbon, window, lower-edge
+and cluster certificates above come from one family of programs built
+on mpmath. [`proof/verify_arb.py`](proof/verify_arb.py) verifies all of
+them again in Arb ball arithmetic. It imports none of those programs
+and reduces the problem differently (Taylor models with a posteriori
+error bounds, set-based exclusion of cushions and pockets, speeds from
+the scaling law, separating axes before any timing, its own bisection
+of the speeds); it takes about a minute.
+[`proof/test_verify_arb.py`](proof/test_verify_arb.py) shows that it
+refuses fourteen nearby false statements. Every certificate also
+follows the cue ball to the end of its motion, so the evolution is
+defined to its end (a cue ball that stops exactly on a cushion line
+would leave it undefined).
+
 The box theorem is a rigorous replay of the stroke in interval
 arithmetic, checked by two independent programs written against
-different interval libraries (the ribbon, window, lower-edge and cluster
-certificates are single implementations built on mpmath;
-[`proof/crosscheck_arb.py`](proof/crosscheck_arb.py) checks their
-statements at 52 single strokes with the Arb certifier):
+different interval libraries
+([`proof/crosscheck_arb.py`](proof/crosscheck_arb.py) also checks the
+other statements at 52 single strokes with the Arb certifier):
 
 | | library | file |
 |---|---|---|
@@ -131,6 +148,23 @@ CERT_PREC=1200 python proof/certify_lower.py 1e-90 1e-90
 # the first-order (ray-transfer) analysis of the sensitivity
 CERT_PREC=400 python analysis/first_order.py
 
+# the lower edge itself, in closed mode: V_c(phi) < V0 <= 9.321315 over the
+# whole window (about 10 s; reads the pieces of directions from a stored output)
+CERT_V_ABS=1 CERT_CLOSED=1 CERT_PREC=400 \
+  CERT_PIECES=proof/certificates/window/sub_-0.05_0.txt \
+  python proof/certify_window.py 4.3586e-44 9.0454e-43 9.3203 9.321315
+
+# the cluster, one of its ten speed intervals, in verify mode (about 4 minutes):
+# the 64 pieces of directions are read from the stored output, not searched for
+CERT_WITNESS=construction/cluster_21.json CERT_PREC=400 CERT_TM_DEGREE=6 \
+  CERT_PIECES=proof/certificates/cluster/window.txt \
+  python proof/certify_window.py 2.5e-5 9.15e-4 -0.001 0
+
+# the second, independent verification of the ribbon, the window, the lower
+# edge and the cluster, in Arb (about a minute), and its negative controls
+python proof/verify_arb.py all
+python proof/test_verify_arb.py
+
 # cross-check of the ribbon, window, lower edge and cluster at 52 single
 # strokes with the Arb certifier (about a minute)
 python proof/crosscheck_arb.py
@@ -171,6 +205,8 @@ proof/          the rigorous part
   certify_lower.py    the lower edge of the ribbon in speed
   taylor_models.py    degree-N Taylor models for certify_window.py (CERT_TM_DEGREE)
   test_taylor_models.py  containment tests of the Taylor models
+  verify_arb.py       independent verification of the ribbon, window, lower edge and cluster, in Arb
+  test_verify_arb.py  negative controls for verify_arb.py
   crosscheck_arb.py   the theorems on the ribbon and the cluster, checked at single strokes in Arb
   certificates/       saved outputs (box_search/, strip/, window/, miss/, lower/, cluster/)
 analysis/       first_order.py: the ray-transfer analysis of the sensitivity

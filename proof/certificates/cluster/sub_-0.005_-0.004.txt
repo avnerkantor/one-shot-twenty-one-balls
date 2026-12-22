@@ -1,15 +1,17 @@
 window: phi* + [-2.5e-5, 0.000915], V0 in V0* + [-0.005, -0.004], 400 bits
   exact offsets: -1057689550064397758323064492852433663725447492742849950855438072439049265978098153320302736703544455756145939240037373287*2^-414, +1209732422886154936082005013699971002885980569824634631290907295352162597962449762860096255104678971271091918005792745697*2^-409
   witness: construction/cluster_21.json, Taylor models of degree 6
-  20 pieces certified, 3 pending, 1660 s
-  40 pieces certified, 2 pending, 5560 s
-  60 pieces certified, 1 pending, 9461 s
+  verify mode: 64 pieces of directions read from a stored output; no bisection
+  20 pieces certified, 44 pending, 80 s
+  40 pieces certified, 24 pending, 154 s
+  60 pieces certified, 4 pending, 229 s
 
-pieces certified            : 64 (of 127 tried)
+pieces certified            : 64 (of 64 tried)
 piece widths                : 1.469e-5 to 1.469e-5
 min pocket entry speed      : 0.249513 m/s (a lower bound, rounded down)
 cue ball after its last planned event: cushion contacts that may precede the last pocketing: 0; it comes to rest after the last pocketing, for every stroke
-wall time                   : 10232.5 s
+cue ball to the end of its motion: 4 cushion contact(s) in all after its last planned event, each transversal and alone; then it comes to rest clear of every cushion line and pocket disk, for every stroke
+wall time                   : 244.3 s
 
 pieces (offsets from phi*, exact; each is certified on a domain of directions that contains phi* plus the piece):
   [-1057689550064397758323064492852433663725447492742849950855438072439049265978098153320302736703544455756145939240037373287*2^-414, -1745187757606256301233056413206515545146988363025702418911472819524431288863861952978499515560848351997640799746061665923*2^-416]  timing pairs 211

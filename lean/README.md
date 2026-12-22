@@ -37,6 +37,14 @@ Lemma 1, Lemma 2 as a whole, Proposition 3, the model form of Lemma 4,
 Corollary 5, Proposition 8, Lemma 9, Corollary 11, Proposition 12,
 Lemma 13(ii) to (iv) and Conjecture 1.
 
+Theorem D(iv) (the strokes above the critical speed, down to the edge
+itself), condition (S6) of Proposition 8 (the free motion of the cue
+ball is defined to its end) and the last condition in the definition of
+a regular stroke were added to the paper in the revision of 2026-12-22.
+The file predates them and states none of the three.
+The numbers of statements in this file are those of arXiv version 3; in
+the revision Proposition 12 became a remark, so Lemma 13 there is Lemma 12.
+
 ## Where the Lean statements differ from the paper
 
 * A stop is not an event; free flight already brings a ball to rest.

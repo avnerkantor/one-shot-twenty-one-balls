@@ -90,6 +90,58 @@ same holds with V0* - 0.25 and V0* - 1.2 (see `strip/SUMMARY.md` and
 last pocketing consists of the 61 planned events and one more, the stop
 of the cue ball.
 
+## The revision of 2026-12-22
+
+Four things changed, in answer to a referee's report.
+
+**The cue ball to the end of its motion.** A cue ball that comes to
+rest exactly on a cushion line takes part in two events at once, and
+the model does not say what follows; as the speed of the stroke varies
+this happens whenever the stopping point crosses a cushion line. A
+certificate therefore has to follow the cue ball to rest for every
+stroke of its set. `certify_strip.py` and `certify_window.py` stopped
+following it at the first cushion contact after the last pocketing.
+For the chain witness nothing was missed, since its cue ball meets no
+cushion after its last collision. For the cluster the cue ball meets
+four more cushions after the last pocketing, and that part of its
+motion was not certified. Both programs now follow the cue ball
+through every cushion contact until it comes to rest or is pocketed,
+each step decided for all strokes at once, and print one more line,
+`cue ball to the end of its motion: ...`. All outputs in `strip/`,
+`window/` and `cluster/`, and `strip_single_dV0.01.txt`, were
+regenerated. Apart from that line and the wall times they are
+identical to the earlier ones (same pieces, same margins).
+
+**Verify mode.** `CERT_PIECES=<stored output>` makes
+`certify_window.py` read the pieces of directions from a stored output,
+check that they are contiguous and cover the window, and certify each
+once, without bisection. The ten cluster files in `cluster/` are now
+verify-mode outputs (about 4 minutes each, against three hours for the
+search, most of which went into pieces that the bisection rejected).
+The outputs of the original searches are kept in `cluster/search/`.
+
+**Closed mode.** `CERT_CLOSED=1` certifies the lower edge itself; see
+"The lower edge of the ribbon" below.
+
+**A second, independent verification.** `verify_arb.py` verifies the
+ribbon, the window (both sides), the lower edge (all four parts) and
+the cluster again, in Arb, without importing any of the programs
+above; its docstring lists how its reductions differ.
+`verify_arb.txt` is its output (about a minute in all) and
+`test_verify_arb.txt` the output of its negative controls: it accepts
+one true statement and refuses fourteen false or unproved ones close
+to the theorems.
+
+| statement | `verify_arb.py` |
+|---|---|
+| ribbon, V0 in [V0* - 2.3, 12], phi* +/- 1e-90 | VERIFIED, 64 ranges of speeds, slowest pocket entry >= 0.149705 m/s, cue ball at rest within 0.3904 m, no cushion |
+| window, V0 in [9.321315, 12] | VERIFIED on the 23 pieces of directions, 1490 ranges of speeds |
+| the two misses | VERIFIED: `b20` reaches the right (resp. bottom) cushion line before the pocket disk |
+| V_c | the critical piece is the last piece of `b18` everywhere; V_c in [9.3203575, 9.3213142] m/s; V_c(phi*) = 9.3212701684467658 |
+| edge strip, V0 in [9.3212701695, 9.321315], phi* +/- 1e-90 | VERIFIED |
+| closed region, V_c(phi) < V0 <= 9.321315 over the window | VERIFIED |
+| cluster rectangle | VERIFIED on the 64 pieces, 74 ranges of speeds, slowest pocket entry >= 0.248883 m/s, cue ball at rest after 8 cushion contacts and at most 14.81 m |
+
 ## Speed ribbon
 
 `strip/` holds 48 runs of `certify_strip.py`. Each run is a sub-strip
@@ -185,10 +237,24 @@ The certified rectangle was then extended down to the edge:
   phi* +/- 1e-90. Its lower end is 1.05e-9 m/s above V_c(phi*); b18
   enters its pocket at 9.1e-6 m/s or more there.
 
-So for every direction in the window the ribbon's speeds are contained
-in (V_c(phi), 12] and contain [9.321315, 12]; at phi* the edge is
-located to within 1.1e-9 m/s. The measure bound of the success set
-improves to (12 - 9.321315) * 9.48126e-43 > 2.53e-42.
+- `window/closed_9.3203_9.321315.txt`: `certify_window.py` in closed
+  mode (`CERT_CLOSED=1 CERT_V_ABS=1`, pieces read from
+  `window/sub_-0.05_0.txt`) on V0 in [9.3203, 9.321315] m/s over the
+  whole window. The rectangles above need a margin in the positivity of
+  speeds and cannot reach the graph of V_c. In closed mode the
+  positivity comes from the scaling law instead: a stroke with
+  V0 > V_c(phi) has every squared speed positive at the end of every
+  piece, so the enclosures of these squared speeds are cut at zero and
+  the timing checks are made with the cut enclosures. The result:
+  every stroke with phi in the window and V_c(phi) < V0 <= 9.321315
+  follows the plan of events. The lower end 9.3203 lies below V_c on
+  the whole window (`lower/window.txt`).
+
+So for every direction in the window the strokes that follow the plan
+are exactly those with V0 in (V_c(phi), 12]: the lower edge of the
+ribbon is the graph of V_c. The measure of this part of the success set
+lies between (12 - 9.32132) * 9.48126e-43 > 2.5397e-42 and
+(12 - 9.32035) * 9.48126e-43 < 2.5407e-42.
 
 ## The near-frozen cluster (open problem P4)
 
@@ -205,9 +271,17 @@ at a time. The first run is
     CERT_WITNESS=construction/cluster_21.json CERT_PREC=400 CERT_TM_DEGREE=6 \
     CERT_MIN_WIDTH=1e-7 python proof/certify_window.py 2.5e-5 9.15e-4 -0.001 0
 
-The ten files were regenerated on 2026-11-14 with the corrected
-certifier (see "The precision fix of 2026-11-14" above). The slowest
-pocket entries are lower bounds, printed rounded down.
+The ten files are verify-mode outputs of 2026-12-22 (see "The revision
+of 2026-12-22" above): each reads its 64 pieces from the output of the
+original search, kept in `cluster/search/` (regenerated on 2026-11-14
+with the corrected certifier), and certifies them again, now following
+the cue ball to rest. The verify-mode run of the first interval is
+
+    CERT_WITNESS=construction/cluster_21.json CERT_PREC=400 CERT_TM_DEGREE=6 \
+    CERT_PIECES=proof/certificates/cluster/search/window.txt \
+    python proof/certify_window.py 2.5e-5 9.15e-4 -0.001 0
+
+The slowest pocket entries are lower bounds, printed rounded down.
 
 | file | result |
 |---|---|
@@ -230,15 +304,19 @@ pocket entry at 0.248881 m/s or more. Each output lists its 64 pieces of
 directions by their exact offsets from phi_c. In each of the ten the
 pieces are contiguous, the first begins at or below -2.5e-5 and the
 last ends at or above 9.15e-4, and each piece is certified on a domain
-of directions that contains it. The ten runs were made four at a time
-on one machine and their wall times, 10200 s to 13100 s each, reflect that.
+of directions that contains it. The ten searches were made four at a time
+on one machine and their wall times, 10200 s to 13100 s each, reflect that;
+the ten verify-mode runs took 2358 s in all.
 
 The cue ball's cushion rebounds are events of the plan. After its last
 planned event the cue ball meets no cushion before the last pocketing,
 and it comes to rest after the last pocketing, for every stroke of the
 rectangle (each output states this). So for the cluster the evolution
 up to the last pocketing consists of the 57 planned events and no
-other.
+other. After the last pocketing the cue ball meets four more cushions,
+each transversally, and then comes to rest clear of every cushion line
+and pocket disk, for every stroke of the rectangle (the line
+`cue ball to the end of its motion` of each output).
 
 Why Taylor models: along a chain of near-frozen collisions the true
 slope of every quantity with respect to the aim stays of order 1 to

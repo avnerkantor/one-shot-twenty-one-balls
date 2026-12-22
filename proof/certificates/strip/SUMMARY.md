@@ -1,7 +1,10 @@
 # Speed strip: V0 in V0* + [-2.3, +0.1], phi in phi* +/- 1e-90
 
-Regenerated on 2026-11-14 with the corrected certifier (see `../README.md`,
-"The precision fix of 2026-11-14").
+Regenerated on 2026-12-22 (see `../README.md`, "The revision of
+2026-12-22"): each output now also certifies the cue ball to the end of
+its motion. On the whole strip it meets no cushion after its last
+collision and comes to rest clear of every cushion line and pocket
+disk. The other lines are those of the outputs of 2026-11-14.
 
 48 sub-strips of width 0.05 m/s, each certified by proof/certify_strip.py (400 bits).
 The last column says when the cue ball comes to rest, relative to the last
