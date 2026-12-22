@@ -1,6 +1,6 @@
 # One Shot, Twenty-One Balls
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24246108.svg)](https://doi.org/10.5281/zenodo.24246108)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23816266.svg)](https://doi.org/10.5281/zenodo.23816266)
 
 **Can a single stroke of snooker clear all twenty-one object balls?**
 
@@ -298,8 +298,10 @@ no weight to either number.
 
 ## Citation
 
-See [`CITATION.cff`](CITATION.cff). Release v2.2 of this repository is
-archived on Zenodo as [doi:10.5281/zenodo.24246108](https://doi.org/10.5281/zenodo.24246108).
+See [`CITATION.cff`](CITATION.cff). The releases of this repository
+are archived on Zenodo; [doi:10.5281/zenodo.23816266](https://doi.org/10.5281/zenodo.23816266)
+always opens the latest one, and v2.4 is
+[doi:10.5281/zenodo.25536076](https://doi.org/10.5281/zenodo.25536076).
 Note that version 1 of the arXiv
 preprint (arXiv:2607.12995) describes the earlier double-precision
 witness; version 2 describes the certified witness and the theorems
