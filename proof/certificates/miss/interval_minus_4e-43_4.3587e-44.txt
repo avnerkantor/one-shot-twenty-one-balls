@@ -1,0 +1,15 @@
+directions phi* + [-4e-43, -4.3587e-44], precision 1200 bits, centred forms in the direction; undecided intervals are bisected
+  phi* + [-4e-43, -2.217935e-43]: MISS, event 56: b20 reaches cushion bottom after arc length <= 1.88612493556 m, before pocket C-br (arc length >= 1.89135368674 m)
+  phi* + [-2.217935e-43, -1.3269025e-43]: MISS, event 56: b20 reaches cushion bottom after arc length <= 1.8909075834 m, before pocket C-br (arc length >= 1.89477702481 m)
+  phi* + [-1.3269025e-43, -8.8138625e-44]: MISS, event 56: b20 reaches cushion bottom after arc length <= 1.89333269087 m, before pocket C-br (arc length >= 1.89555218136 m)
+  phi* + [-8.8138625e-44, -6.58628125e-44]: MISS, event 56: b20 reaches cushion bottom after arc length <= 1.89455371762 m, before pocket C-br (arc length >= 1.8957328941 m)
+  phi* + [-6.58628125e-44, -5.472490625e-44]: MISS, event 56: b20 reaches cushion bottom after arc length <= 1.89516635276 m, before pocket C-br (arc length >= 1.89577317829 m)
+  phi* + [-5.472490625e-44, -4.9155953125e-44]: MISS, event 56: b20 reaches cushion bottom after arc length <= 1.89547320121 m, before pocket C-br (arc length >= 1.89578092035 m)
+  phi* + [-4.9155953125e-44, -4.63714765625e-44]: MISS, event 56: b20 reaches cushion bottom after arc length <= 1.89562675821 m, before pocket C-br (arc length >= 1.89578170099 m)
+  phi* + [-4.63714765625e-44, -4.497923828125e-44]: MISS, event 56: b20 reaches cushion bottom after arc length <= 1.89570356991 m, before pocket C-br (arc length >= 1.8957813196 m)
+  phi* + [-4.497923828125e-44, -4.4283119140625e-44]: MISS, event 56: b20 reaches cushion bottom after arc length <= 1.89574198407 m, before pocket C-br (arc length >= 1.89578093607 m)
+  phi* + [-4.4283119140625e-44, -4.39350595703125e-44]: MISS, event 56: b20 reaches cushion bottom after arc length <= 1.89576119322 m, before pocket C-br (arc length >= 1.89578069611 m)
+  phi* + [-4.39350595703125e-44, -4.3587e-44]: MISS, event 56: b20 reaches cushion bottom after arc length <= 1.89578040426 m, before pocket C-br (arc length >= 1.8957804068 m)
+
+CERTIFIED MISS: no stroke with direction in phi* + [-4e-43, -4.3587e-44], at any speed, follows the witness's event list (11 intervals).
+wall time: 3.5 s

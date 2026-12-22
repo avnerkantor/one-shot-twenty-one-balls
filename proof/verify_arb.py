@@ -973,7 +973,33 @@ def run_miss(data, plan, offset, hw, N, label):
     raise Fail(f"{label}: the skeleton is realized geometrically on this box")
 
 
+def miss_interval(data, plan, a, b, N, depth=0, max_depth=16):
+    """Number of intervals on which a miss is verified, their union being
+    phi* + [a, b] (a < b exact rationals). An undecided interval is cut at
+    its exact midpoint; the two halves share that point."""
+    phistar = Fraction(float(data["phi"]))
+    try:
+        Geometry(data, plan, *domain(phistar, a, b), N, miss_ok=True)
+    except Miss:
+        return 1
+    except Fail as exc:
+        if depth >= max_depth:
+            raise Fail(f"undecided on phi* + [{float(a):.6e}, {float(b):.6e}]: {exc}")
+        m = (a + b) / 2
+        return (miss_interval(data, plan, a, m, N, depth + 1, max_depth)
+                + miss_interval(data, plan, m, b, N, depth + 1, max_depth))
+    raise Fail(f"the skeleton is realized geometrically on phi* + [{float(a):.6e}, {float(b):.6e}]")
+
+
+def run_miss_interval(data, plan, a, b, N, label):
+    n = miss_interval(data, plan, Fraction(a), Fraction(b), N)
+    print(f"  {label}: VERIFIED MISS on phi* + [{a}, {b}] ({n} intervals); no stroke "
+          f"with direction in this interval realizes the event list, at any speed", flush=True)
+    return True
+
+
 CHAIN, CLUSTER = "proof/witness_21.json", "construction/cluster_21.json"
+MISS_UP, MISS_DOWN = ("9.0455e-43", "1.6e-42"), ("-4e-43", "-4.3587e-44")
 DM, DP = "4.3586e-44", "9.0454e-43"
 
 
@@ -1014,6 +1040,8 @@ def main():
         if "miss" in todo:
             run_miss(chain, plan, "9.0455e-43", "1e-90", N, "Theorem C(ii), upper side")
             run_miss(chain, plan, "-4.3587e-44", "1e-90", N, "Theorem C(ii), lower side")
+            run_miss_interval(chain, plan, *MISS_UP, N, "Theorem C(ii), upper side")
+            run_miss_interval(chain, plan, *MISS_DOWN, N, "Theorem C(ii), lower side")
         if "vc" in todo:
             pcs = read_pieces(win, DM, DP)
             phistar = Fraction(float(chain["phi"]))

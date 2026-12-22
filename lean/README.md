@@ -41,7 +41,9 @@ Theorem D(iv) (the strokes above the critical speed, down to the edge
 itself), condition (S6) of Proposition 8 (the free motion of the cue
 ball is defined to its end) and the last condition in the definition of
 a regular stroke were added to the paper in the revision of 2026-12-22.
-The file predates them and states none of the three.
+The file predates them and states none of the three. Theorem C(ii) was
+then extended from two boxes of directions to two intervals that adjoin
+the window; the file states the boxes only.
 The numbers of statements in this file are those of arXiv version 3; in
 the revision Proposition 12 became a remark, so Lemma 13 there is Lemma 12.
 

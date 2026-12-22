@@ -14,5 +14,8 @@ test_verify_arb.py  negative controls, Arb ball arithmetic, 600 bits
   cluster: directions phi + [-1e-3, -2.5e-5]                         refused (event 18: cue onto b18: approach undecided)
   cluster: one ball moved by 2 mm                                    refused (event 10: cue onto b11: approach undecided)
   cluster: last planned cushion of the cue ball replaced             refused (the cue ball's cushion contacts differ from the plan)
+  miss claimed on phi* + [9.0454e-43, 1.6e-42] (enters the window)   refused (undecided on phi* + [9.045400e-43, 9.072566e-43]: b20: cushion right not excluded before p)
+  miss claimed on phi* + [-4e-43, -4.3586e-44] (enters the window)   refused (undecided on phi* + [-4.497824e-44, -4.358600e-44]: b20: cushion bottom not excluded befor)
+  miss claimed on phi* + [1e-43, 2e-43] (inside the window)          refused (the skeleton is realized geometrically on phi* + [1.000000e-43, 2.000000e-43])
 
-ALL CONTROLS BEHAVE: the true statement is accepted, the 14 others are refused.
+ALL CONTROLS BEHAVE: the true statement is accepted, the 17 others are refused.

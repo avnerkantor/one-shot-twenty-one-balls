@@ -53,7 +53,9 @@ cannot do (boxes of half-width `1e-88` are already undecided), and
 [`proof/certify_miss.py`](proof/certify_miss.py) certifies that just
 outside the window, at `phi* + 9.0455e-43` and `phi* - 4.3587e-44`,
 ball 21 reaches a cushion line inside the pocket jaws before the pocket
-disk, at any speed.
+disk, at any speed. Its `interval` mode, with the geometry in centred
+forms, certifies the same miss on the whole intervals
+`phi* + [9.0455e-43, 1.6e-42]` and `phi* + [-4e-43, -4.3587e-44]`.
 
 **The lower edge.** Along a fixed skeleton every squared speed is an
 affine function of `V0^2`, so the event list is lost once the
@@ -84,7 +86,7 @@ error bounds, set-based exclusion of cushions and pockets, speeds from
 the scaling law, separating axes before any timing, its own bisection
 of the speeds); it takes about a minute.
 [`proof/test_verify_arb.py`](proof/test_verify_arb.py) shows that it
-refuses fourteen nearby false statements. Every certificate also
+refuses seventeen nearby false statements. Every certificate also
 follows the cue ball to the end of its motion, so the evolution is
 defined to its end (a cue ball that stops exactly on a cushion line
 would leave it undefined).
@@ -93,7 +95,7 @@ The box theorem is a rigorous replay of the stroke in interval
 arithmetic, checked by two independent programs written against
 different interval libraries
 ([`proof/crosscheck_arb.py`](proof/crosscheck_arb.py) also checks the
-other statements at 52 single strokes with the Arb certifier):
+other statements at 56 single strokes with the Arb certifier):
 
 | | library | file |
 |---|---|---|
@@ -140,6 +142,9 @@ CERT_PREC=400 python proof/certify_window.py 4.3586e-44 9.0454e-43 -0.05 0
 # the two certified misses just outside the window
 CERT_PREC=1200 python proof/certify_miss.py miss 9.0455e-43 1e-90
 CERT_PREC=1200 python proof/certify_miss.py miss -4.3587e-44 1e-90
+# and the misses on the two intervals that adjoin the window (a few seconds each)
+python proof/certify_miss.py interval 9.0455e-43 1.6e-42
+python proof/certify_miss.py interval -4e-43 -4.3587e-44
 
 # the lower edge: V_c over the whole window, then at phi* alone
 CERT_PREC=400 python proof/certify_lower.py
@@ -165,7 +170,7 @@ CERT_WITNESS=construction/cluster_21.json CERT_PREC=400 CERT_TM_DEGREE=6 \
 python proof/verify_arb.py all
 python proof/test_verify_arb.py
 
-# cross-check of the ribbon, window, lower edge and cluster at 52 single
+# cross-check of the ribbon, window, lower edge and cluster at 56 single
 # strokes with the Arb certifier (about a minute)
 python proof/crosscheck_arb.py
 # containment tests of the Taylor models (about three minutes)
@@ -223,6 +228,7 @@ construction/   how the witness was found
 simulation/     how rare is rare: Monte Carlo experiments
   mc_break.py, mc_results.json, mc_sensitivity.json, fit_summary.txt
                       strokes from the opening break
+  stored_run_v2.3/    the earlier run of the break (rack 9.75 mm short), kept for the record
   mc_random_layouts.py, random_layout_runs/
                       strokes from random layouts of the 22 balls
 figures/        scripts and images
@@ -254,24 +260,37 @@ and some seeds dead-end.
 ## Reproduce the simulations and figures
 
 ```bash
-python simulation/mc_break.py 30000        # P(k) from the opening break (resumable)
-python simulation/mc_break.py 2500 sens    # friction x restitution sensitivity grid
+python simulation/mc_break.py 30000        # P(k) from the opening break (resumable; one seed, 20260712)
+python simulation/mc_break.py 1200 sens    # friction x restitution sensitivity grid
 python simulation/mc_random_layouts.py 25000 1 run_1.json   # random layouts (seeds 1 to 8 were used)
 python figures/make_figures.py             # witness layout + P(k) figure
 python figures/make_gif.py                 # the animation above
 ```
 
-The stored results of the break were produced with the pink spot at
-`x = 2.667` m. Since 2026-11-15 `opening_rack` places it at the regulation
-`3L/4 = 2.677` m, so a new run starts with the pack one centimetre further
-up the table.
+`simulation/mc_results.json`, `mc_sensitivity.json`, `fit_summary.txt`
+and `results_table.tex` are a run of 2026-12-22 on the opening
+configuration as the paper defines it (pink at `3L/4 = 2.67675` m,
+pack behind it), one invocation with one seed. A resumed run now
+replays the stream of its seed, so it gives what a single run would.
+The counts are those of a binary64 simulation of a sensitive system:
+another machine or mathematical library can give slightly different
+counts from the same seed, so they are reproducible in distribution.
+
+The earlier run, the one behind the Intelligencer article and release
+v2.3, is kept in `simulation/stored_run_v2.3/`. It was made before
+2026-11-15, when `opening_rack` had the pink and the whole pack of reds
+9.75 mm short of their places (pink at `x = 2.667` m), and its seed
+field is the sum of several resumed runs, so it cannot be regenerated.
+The two runs agree within sampling error (slopes -0.569 and -0.542 of
+log10 P(k) per ball).
 
 **Are random layouts friendlier?** Not in the tail. Each trial places
 all 22 balls at random and plays a random stroke. In 200,000 trials,
 random layouts beat the break by a factor of two or three for two to
 six balls. That advantage fades as the count grows. The best stroke
-potted nine balls. Extrapolating to all twenty-one gives about 10^-12
-to 10^-13, about the same as the break.
+potted nine balls. Extrapolating the fitted line to all twenty-one
+gives about 4 x 10^-12, the same as for the break; the paper attaches
+no weight to either number.
 
 ## Citation
 

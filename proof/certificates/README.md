@@ -129,14 +129,28 @@ the cluster again, in Arb, without importing any of the programs
 above; its docstring lists how its reductions differ.
 `verify_arb.txt` is its output (about a minute in all) and
 `test_verify_arb.txt` the output of its negative controls: it accepts
-one true statement and refuses fourteen false or unproved ones close
+one true statement and refuses seventeen false or unproved ones close
 to the theorems.
+
+**Misses on intervals (second round, 2026-12-22).** The two misses of
+Theorem C(ii) were certified on boxes of half-width 1e-90 only. The
+theorem now also covers the intervals `phi* + [9.0455e-43, 1.6e-42]`
+and `phi* + [-4e-43, -4.3587e-44]` that adjoin the window. Plain
+intervals cannot decide a box wider than about 1e-80 rad there, so
+`certify_miss.py interval A B` carries the geometry in the centred
+forms of `certify_window.py` and bisects where undecided (outputs
+`miss/interval_*.txt`, 12 and 11 pieces), and `verify_arb.py miss`
+verifies the same two intervals with its own bisection (8 and 9
+pieces). Near the offset 1.696e-42 the ray of `b20` becomes tangent to
+the pocket circle and neither program decides. `crosscheck_arb.py` has
+four more single strokes of the cluster, behind the remark on its
+depth in speed (56 strokes in all).
 
 | statement | `verify_arb.py` |
 |---|---|
 | ribbon, V0 in [V0* - 2.3, 12], phi* +/- 1e-90 | VERIFIED, 64 ranges of speeds, slowest pocket entry >= 0.149705 m/s, cue ball at rest within 0.3904 m, no cushion |
 | window, V0 in [9.321315, 12] | VERIFIED on the 23 pieces of directions, 1490 ranges of speeds |
-| the two misses | VERIFIED: `b20` reaches the right (resp. bottom) cushion line before the pocket disk |
+| the two misses | VERIFIED: `b20` reaches the right (resp. bottom) cushion line before the pocket disk, on the two boxes and on the two intervals |
 | V_c | the critical piece is the last piece of `b18` everywhere; V_c in [9.3203575, 9.3213142] m/s; V_c(phi*) = 9.3212701684467658 |
 | edge strip, V0 in [9.3212701695, 9.321315], phi* +/- 1e-90 | VERIFIED |
 | closed region, V_c(phi) < V0 <= 9.321315 over the window | VERIFIED |
@@ -164,6 +178,8 @@ events (the same 61 events, each ball's events in the same order).
 | `scan.txt` | `scan` | bisection at exactly represented directions: the skeleton is realised geometrically at phi* + 9.0454119232e-43 and at phi* - 4.3586638168e-44, and a designated event provably fails at directions larger by a relative 1e-30. Geometry only: the timing conditions are not examined here |
 | `miss_plus_9.0455e-43.txt` | `miss 9.0455e-43 1e-90` | CERTIFIED MISS on the box of half-width 1e-90: ball 21 (`b20`) reaches the right cushion line before the corner pocket disk. This is the miss of Theorem C(ii) |
 | `miss_minus_4.3587e-44.txt` | `miss -4.3587e-44 1e-90` | CERTIFIED MISS on the box of half-width 1e-90: `b20` reaches the bottom cushion line before the corner pocket disk. The other miss of Theorem C(ii) |
+| `interval_plus_9.0455e-43_1.6e-42.txt` | `interval 9.0455e-43 1.6e-42` | CERTIFIED MISS on the whole interval, 12 pieces, centred forms: `b20` reaches the right cushion line before the pocket disk on each |
+| `interval_minus_4e-43_4.3587e-44.txt` | `interval -4e-43 -4.3587e-44` | CERTIFIED MISS on the whole interval, 11 pieces: `b20` reaches the bottom cushion line first on each |
 | `miss_plus_9.05e-43.txt` | `miss 9.05e-43 1e-90` | CERTIFIED MISS, farther out |
 | `miss_minus_4.36e-44.txt` | `miss -4.36e-44 1e-90` | CERTIFIED MISS, farther out |
 | `point_plus_9.045e-43.txt` | `point 9.045e-43 0.01` | CERTIFIED: this direction, with V0 in V0* +/- 0.01, follows the plan and pots all 21 |

@@ -57,6 +57,10 @@ cluster (construction/cluster_21.json)
   V0 = V0* 0          phi = phi* +0.00000e+00 : realizes  Theorem E
   V0 = V0* 0          phi = phi* +4.45000e-04 : realizes  Theorem E
   V0 = V0* 0          phi = phi* +9.15000e-04 : realizes  Theorem E
+  V0 = 11.9           phi = phi* -2.50000e-05 : deviates  (cue: bb b2 in place of wall top) remark after Theorem E
+  V0 = 11.9           phi = phi* +0.00000e+00 : deviates  (cue: bb b2 in place of wall top) remark after Theorem E
+  V0 = 11.9           phi = phi* +9.15000e-04 : deviates  (b1: bb b6 in place of pocket M-b) remark after Theorem E
+  V0 = 11.4           phi = phi* +4.00000e-04 : realizes  remark after Theorem E
 
-wall time 46.3 s
+wall time 3.9 s
 CROSS-CHECK PASSED: every stroke behaves as the theorems state.

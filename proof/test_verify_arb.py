@@ -91,6 +91,23 @@ def main():
     cp[i] = ("wall", "cue", "top" if cp[i][2] != "top" else "left")
     case("cluster: last planned cushion of the cue ball replaced", "refused",
          cluster, cp, [(F(0), F("1e-5"))], vc - F("0.001"), vc, N=6)
+
+    def miss_case(name, a, b):
+        try:
+            VA.miss_interval(chain, plan, F(a), F(b), 4, max_depth=8)
+            got = "accepted"
+        except (VA.Fail, VA.Miss) as exc:
+            got = "refused (%s)" % str(exc).strip(": ")[:90]
+        ok = got.startswith("refused")
+        cases.append(ok)
+        print("  %-66s %s%s" % (name, got, "" if ok else "   UNEXPECTED"), flush=True)
+
+    miss_case("miss claimed on phi* + [9.0454e-43, 1.6e-42] (enters the window)",
+              "9.0454e-43", "1.6e-42")
+    miss_case("miss claimed on phi* + [-4e-43, -4.3586e-44] (enters the window)",
+              "-4e-43", "-4.3586e-44")
+    miss_case("miss claimed on phi* + [1e-43, 2e-43] (inside the window)",
+              "1e-43", "2e-43")
     print("")
     if all(cases):
         print("ALL CONTROLS BEHAVE: the true statement is accepted, the %d others are refused."

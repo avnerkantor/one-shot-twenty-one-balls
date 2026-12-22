@@ -28,6 +28,10 @@ Modes
                                              window by bisection
   python certify_miss.py miss  DELTA HW      certify a miss on the box
                                              phi* + DELTA +/- HW
+  python certify_miss.py interval A B        certify a miss on the whole
+                                             interval phi* + [A, B], with the
+                                             geometry in centred forms and
+                                             bisection where undecided
   python certify_miss.py point DELTA [DV]    certify that the exact
                                              direction phi* + DELTA, with
                                              V0 in V0* +/- DV, follows the
@@ -313,6 +317,150 @@ def certify_miss(w, plan_t, delta, hw):
     return 1
 
 
+# ------------------------------------------- wide intervals of directions
+def geometry_cf(w, phic, h, plan_t):
+    """geometry() over the directions phic +/- h, with every quantity
+    carried as a centred form in the direction (the class CF of
+    certify_window.py, or its Taylor models with CERT_TM_DEGREE). Plain
+    intervals cannot decide a box wider than about 1e-80 rad, because the
+    chain multiplies a direction error by 3e40; centred forms carry the
+    dependence on the direction and decide intervals of 1e-43 rad. The
+    logic is that of geometry(): returns normally if every designated
+    event is provably the ball's next event, raises Miss with a proof
+    that a designated event cannot happen for any direction of the
+    domain, raises Fail if undecided."""
+    import certify_window as Wn
+    CF, posr = Wn.CF, Wn.posr
+    S.check_precision()
+    CF.set_piece(h)
+    n = len(w["balls"])
+    names = ["cue"] + [f"b{i}" for i in range(n)]
+    P = {nm: (CF(p[0]), CF(p[1]))
+         for nm, p in zip(names, [w["cue"]] + w["balls"])}
+    U = {nm: None for nm in names}
+    U["cue"] = CF.cos_sin(phic)
+    walls = {wl[0]: wl for wl in S.WALLS}
+
+    def competitors(p, u, s, skip_wall=None, skip_pocket=None):
+        out = [(f"cushion {wl[0]}", Wn.wall_distance(p, u, wl))
+               for wl in S.WALLS if wl[0] != skip_wall]
+        for k, Q in enumerate(S.POCKETS):
+            if k == skip_pocket:
+                continue
+            try:
+                d = Wn.first_contact(p, u, Q, RHO)
+            except Fail as exc:
+                if "tangential" in str(exc) and Wn.passes_beyond(p, u, Q, RHO, s.range()):
+                    continue          # any entry lies beyond the designated event
+                raise Fail(f"pocket {S.POCKET_NAMES[k]}: {exc}")
+            out.append((f"pocket {S.POCKET_NAMES[k]}", d))
+        return out
+
+    def decide_cf(ball, ev_i, label, s, comps):
+        sr = s.range()
+        for name, d in comps:
+            if d is None:
+                continue
+            dr = d.range()
+            if pos(iv.mpf(lo(sr)) - dr):
+                raise Miss(f"event {ev_i}: {ball} reaches {name} after arc "
+                           f"length <= {S.up(hi(dr), 12)} m, before {label} "
+                           f"(arc length >= {S.dn(lo(sr), 12)} m)")
+            if not pos(dr - sr):
+                raise Fail(f"event {ev_i}: {ball}: {name} vs {label} undecided")
+
+    for ev_i, ev in enumerate(plan_t, start=1):
+        kind = ev[0]
+        if kind == "bb":
+            a_, b_ = ev[1], ev[2]
+            mover, rest = (a_, b_) if U[a_] is not None else (b_, a_)
+            if U[mover] is None or U[rest] is not None:
+                raise Fail(f"event {ev_i}: not a moving-onto-resting collision")
+            p, u, q = P[mover], U[mover], P[rest]
+            s = Wn.first_contact(p, u, q, 2 * R)
+            if s is None:
+                raise Miss(f"event {ev_i}: {mover} never reaches {rest}")
+            decide_cf(mover, ev_i, f"ball {rest}", s, competitors(p, u, s))
+            C = (p[0] + s * u[0], p[1] + s * u[1])
+            nx, ny = (q[0] - C[0]) / (2 * R), (q[1] - C[1]) / (2 * R)
+            un = u[0] * nx + u[1] * ny
+            if not posr(un):
+                raise Fail(f"event {ev_i}: approach undecided")
+            k = un * ((1 + S.E) / 2)
+            wx, wy = u[0] - k * nx, u[1] - k * ny
+            f = (wx * wx + wy * wy).sqrt()
+            P[mover], U[mover] = C, (wx / f, wy / f)
+            U[rest] = (nx, ny)
+        elif kind == "wall":
+            ball, target = ev[1], ev[2]
+            p, u = P[ball], U[ball]
+            if u is None:
+                raise Fail(f"event {ev_i}: {ball} is at rest")
+            wl = walls[target]
+            s = Wn.wall_distance(p, u, wl)
+            if s is None:
+                raise Miss(f"event {ev_i}: {ball} never reaches cushion {target}")
+            decide_cf(ball, ev_i, f"cushion {target}", s,
+                      competitors(p, u, s, skip_wall=target))
+            C = [p[0] + s * u[0], p[1] + s * u[1]]
+            C[wl[1]] = CF(wl[2])
+            ux, uy = u
+            if wl[1] == 0:
+                ux = ux * (-S.EC)
+            else:
+                uy = uy * (-S.EC)
+            f = (ux * ux + uy * uy).sqrt()
+            P[ball], U[ball] = tuple(C), (ux / f, uy / f)
+        else:                                                # pocket
+            ball, target = ev[1], ev[2]
+            p, u = P[ball], U[ball]
+            if u is None:
+                raise Fail(f"event {ev_i}: {ball} is at rest")
+            s = Wn.first_contact(p, u, S.POCKETS[target], RHO)
+            if s is None:
+                raise Miss(f"event {ev_i}: {ball} never reaches pocket "
+                           f"{S.POCKET_NAMES[target]}")
+            decide_cf(ball, ev_i, f"pocket {S.POCKET_NAMES[target]}", s,
+                      competitors(p, u, s, skip_pocket=target))
+            P[ball], U[ball] = None, None
+            if ball == "cue":
+                raise Fail("cue ball pocketed")
+
+
+def _dec(x):
+    """Exact decimal string of a Fraction with a terminating expansion."""
+    from decimal import Decimal, getcontext
+    getcontext().prec = 400
+    return format((Decimal(x.numerator) / Decimal(x.denominator)).normalize(), "e")
+
+
+def certify_miss_interval(w, plan_t, a, b, depth=0, max_depth=16):
+    # a < b are exact rationals (Fractions made from decimal strings).
+    # The domain of directions is built from outward enclosures of the
+    # two, so it contains phi* + [a, b]; two intervals that share an
+    # endpoint overlap there. An undecided interval is bisected at its
+    # exact midpoint. Returns the number of intervals certified, or
+    # raises Fail.
+    import certify_window as Wn
+    A_ = iv.mpf(a.numerator) / iv.mpf(a.denominator)
+    B_ = iv.mpf(b.numerator) / iv.mpf(b.denominator)
+    if not a < b:
+        raise Fail("interval endpoints out of order")
+    phic, h = Wn.piece_domain(iv.mpf(w["phi"]), lo(A_), hi(B_))
+    try:
+        geometry_cf(w, phic, h, plan_t)
+    except Miss as exc:
+        print(f"  phi* + [{_dec(a)}, {_dec(b)}]: MISS, {exc}", flush=True)
+        return 1
+    except Fail as exc:
+        if depth >= max_depth:
+            raise Fail(f"phi* + [{_dec(a)}, {_dec(b)}] undecided: {exc}")
+        m = (a + b) / 2
+        return (certify_miss_interval(w, plan_t, a, m, depth + 1, max_depth)
+                + certify_miss_interval(w, plan_t, m, b, depth + 1, max_depth))
+    raise Fail(f"the skeleton is realised on phi* + [{_dec(a)}, {_dec(b)}]")
+
+
 def certify_point(w, plan, plan_t, delta, dV):
     # enclosures of the decimal strings, rounded outward
     OFF = iv.mpf(delta)
@@ -355,6 +503,23 @@ def main():
         rc = 0
     elif args[0] == "miss":
         rc = certify_miss(w, plan_t, args[1], args[2])
+    elif args[0] == "interval":
+        if len(args) != 3:
+            print(__doc__)
+            return 2
+        a_, b_ = S.Fraction(args[1]), S.Fraction(args[2])
+        print(f"directions phi* + [{args[1]}, {args[2]}], precision {S.PREC} bits, "
+              f"centred forms in the direction; undecided intervals are bisected")
+        try:
+            n_int = certify_miss_interval(w, plan_t, a_, b_)
+        except Fail as exc:
+            print(f"NOT CERTIFIED: {exc}")
+            rc = 1
+        else:
+            print(f"\nCERTIFIED MISS: no stroke with direction in phi* + "
+                  f"[{args[1]}, {args[2]}], at any speed, follows the "
+                  f"witness's event list ({n_int} intervals).")
+            rc = 0
     elif args[0] == "point":
         rc = certify_point(w, plan, plan_t, args[1],
                            args[2] if len(args) > 2 else "0.01")

@@ -255,7 +255,9 @@ def wilson(k, n, z=1.96):
     return (max(ctr - hw, 1e-12), min(ctr + hw, 1.0))
 
 
-def fig_pk(src=os.path.join(ROOT, "simulation", "mc_results.json"),
+# The published figure was drawn from the run kept in stored_run_v2.3;
+# pass src=.../simulation/mc_results.json for the run of 2026-12-22.
+def fig_pk(src=os.path.join(ROOT, "simulation", "stored_run_v2.3", "mc_results.json"),
            out=os.path.join(HERE, "pk_decay.pdf")):
     if not os.path.exists(src):
         print(f"skip {out}: {src} not found")
