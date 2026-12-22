@@ -1,11 +1,17 @@
 # Direction window x speed ribbon: phi in phi* + [-4.3586e-44, 9.0454e-43], V0 from 9.321315 m/s to V0* + 0.1
 
-Regenerated on 2026-11-14 with the corrected certifier (see `../README.md`,
-"The precision fix of 2026-11-14").
+Regenerated on 2026-12-22 (see `../README.md`, "The revision of
+2026-12-22"): each output now also certifies the cue ball to the end of
+its motion. On the whole rectangle it meets no cushion after its last
+collision and comes to rest clear of every cushion line and pocket
+disk. The other lines are those of the outputs of 2026-11-14.
+`closed_9.3203_9.321315.txt` is the closed-mode certificate of the
+lower edge (Theorem D(iv)).
 
 48 sub-strips of width 0.05 m/s, each certified over the whole window by
 proof/certify_window.py (400 bits, centred forms in phi). Every run uses the
-same 23 pieces of directions. Total wall time 2619 s.
+same 23 pieces of directions. Total wall time 567 s (2619 s for the
+runs of 2026-11-14, on another machine).
 
 | speeds | result | pieces | min pocket entry speed (m/s), rounded down | cue ball comes to rest |
 |---|---|---|---|---|
@@ -69,7 +75,7 @@ the window, see `../lower/window.txt`). The lowest run is given in speeds
 and not V0* - 2.578685, which is larger by 3.6e-16 because V0* is a binary64
 number and not exactly 11.9. That end exceeds every V_c on the window by at
 least 8e-7 m/s. The slowest ball is b18, the ball 19 of the paper.
-Total wall time 512 s.
+Total wall time 132 s (512 s for the runs of 2026-11-14, on another machine).
 
 | speeds | result | pieces | min pocket entry speed (m/s), rounded down | cue ball comes to rest |
 |---|---|---|---|---|

@@ -1,13 +1,14 @@
 window: phi* + [-4.3586e-44, 9.0454e-43], V0 in V0* + [-0.45, -0.4], 400 bits
   exact offsets: -1254973802553342448263552840934407713924445559029166965570109007282301137863343810020644527004954796158313297989584907103*2^-543, +813889496743220571221488900348455606124399166277763134260991489130062313044117527643677012441682687185277892100888998095*2^-538
   witness: proof/witness_21.json, first-order centred forms
-  20 pieces certified, 1 pending, 50 s
+  20 pieces certified, 1 pending, 8 s
 
 pieces certified            : 23 (of 45 tried)
 piece widths                : 4.63e-46 to 2.37e-43
 min pocket entry speed      : 0.422322 m/s (a lower bound, rounded down)
 cue ball after its last planned event: cushion contacts that may precede the last pocketing: 0; it comes to rest before the last pocketing for some strokes at most (not decided)
-wall time                   : 56.1 s
+cue ball to the end of its motion: 0 cushion contact(s) in all after its last planned event, each transversal and alone; then it comes to rest clear of every cushion line and pocket disk, for every stroke
+wall time                   : 9.1 s
 
 pieces (offsets from phi*, exact; each is certified on a domain of directions that contains phi* plus the piece):
   [-1254973802553342448263552840934407713924445559029166965570109007282301137863343810020644527004954796158313297989584907103*2^-543, -2483287997979403255191801777911701182624374302745914412329747470951863706239114275612950861700203732173963309020949079005*2^-544]  timing pairs 43

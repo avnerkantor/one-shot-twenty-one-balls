@@ -44,6 +44,26 @@ Run:  CERT_PREC=400 python certify_window.py [DMINUS DPLUS [DV]]
       CERT_PREC=400 python certify_window.py DMINUS DPLUS VA VB
       (V0 in V0* +/- DV, or V0 in V0* + [VA, VB]; defaults
       4.358e-44 9.045e-43 0.01)
+
+Verify mode. With CERT_PIECES=<a stored output of this program> the
+pieces of directions are not searched for by bisection: they are read
+from that file (the exact offsets listed at its end), checked to be
+contiguous and to cover [-DMINUS, DPLUS], and each is certified once.
+A reader can thus check a stored certificate at the cost of its
+certified pieces alone; the bisection that found them, most of whose
+time goes into pieces that fail, is not repeated. The stored file is
+used for the list of pieces only, never for a result.
+
+Closed mode. With CERT_CLOSED=1 (and CERT_V_ABS=1, speeds VA VB in m/s)
+the claim is about the strokes of the rectangle whose speed exceeds the
+critical speed V_c(phi) of their direction: each of them realises the
+event list. VA must lie below V_c on the whole window (certify_lower.py
+encloses V_c). For a stroke above V_c every squared speed at the end of
+a piece is positive, by the lemma on speed scaling; the enclosures of
+these squared speeds over the rectangle are therefore cut at zero, and
+all timing checks are made with the cut enclosures. Nothing is claimed
+for the strokes of the rectangle at or below V_c, which do not realise
+the list. The pocket-entry speeds have no positive lower bound here.
 """
 import json
 import os
@@ -269,6 +289,25 @@ def reflect(pc, wall, s, event):
     return np_
 
 
+def cue_pocketed(pc, stop_s):
+    """As certify_strip.cue_pocketed, with geometry in centred forms."""
+    best = None
+    for k, Q in enumerate(S.POCKETS):
+        try:
+            d = first_contact(pc.P, pc.u, Q, RHO)
+        except Fail:
+            continue
+        if d is not None and (best is None or hi(d.range()) < hi(best[1].range())):
+            best = (k, d)
+    if best is None or not pos(stop_s - best[1].range()):
+        return None
+    try:
+        check_single(pc, best[1], ignore_pocket=best[0])
+    except Fail:
+        return None
+    return best
+
+
 def build(w, V, phic, h, plan_t):
     """Build the skeleton over the piece phic +/- h (phic an mpf) with
     speeds V (interval). plan_t carries the designated cushions and
@@ -349,36 +388,63 @@ def build(w, V, phic, h, plan_t):
     if len(potted) != n:
         raise Fail("plan does not pocket every object ball")
     t_end = max(hi(p[2]) for p in potted)
-    # extend the cue (the only ball left) until every stroke has finished
+    # Follow the cue ball to the end of its motion, as in
+    # certify_strip.build: through its cushion contacts until it comes to
+    # rest or is pocketed, every step decided for all strokes at once.
     pc = cur["cue"]
     wall_times, stop_time = [], None
-    while True:
+    n_walls, tail_end = 0, None
+    live = True
+    for _ in range(S.MAX_TAIL):
         stop_s = pc.v0 * pc.v0 / (2 * A)
         best = None
         for wall in S.WALLS:
             d = wall_distance(pc.P, pc.u, wall)
             if d is not None and (best is None or hi(d.range()) < hi(best[1].range())):
                 best = (wall, d)
+        if best is None:
+            raise Fail("cue: no cushion ahead")
         wall, s = best
-        if pos(s.range() - stop_s):               # comes to rest first
-            check_single(pc, stop_s)
+        if pos(s.range() - stop_s):               # no cushion before the stop
+            try:
+                check_single(pc, stop_s)
+            except Fail:
+                pk = cue_pocketed(pc, stop_s)
+                if pk is None:
+                    raise
+                end_piece(pc, pk[1], "x")
+                tail_end = "pocketed"
+                break
             pc.ell, pc.v1, pc.e1 = stop_s, Z, "x"
             pc.t1 = pc.t0 + pc.v0 / A
             stop_time = pc.t1
-            if lo(pc.t1) <= t_end:
+            if live and lo(pc.t1) <= t_end:
                 P = (pc.P[0] + pc.u[0] * stop_s, pc.P[1] + pc.u[1] * stop_s)
                 pieces["cue"].append(Piece("cue", "rest", P, pc.t1, "x"))
+            tail_end = "rest"
             break
         if not pos(stop_s - s.range()):
             raise Fail("cue may stop exactly at a cushion")
-        check_single(pc, s, ignore_wall=wall[0])
-        np_ = reflect(pc, wall, s, "x")
-        if lo(pc.t1) > t_end:
+        try:
+            check_single(pc, s, ignore_wall=wall[0])
+        except Fail:
+            pk = cue_pocketed(pc, stop_s)
+            if pk is None:
+                raise
+            end_piece(pc, pk[1], "x")
+            tail_end = "pocketed"
             break
-        wall_times.append(pc.t1)
-        pieces["cue"].append(np_)
+        np_ = reflect(pc, wall, s, "x")
+        n_walls += 1
+        if lo(pc.t1) <= t_end:
+            wall_times.append(pc.t1)
+        live = live and lo(pc.t1) <= t_end
+        if live:
+            pieces["cue"].append(np_)
         pc = np_
-    S.note_tail(potted, wall_times, stop_time)
+    if tail_end is None:
+        raise Fail("cue: too many cushion contacts after its last planned event")
+    S.note_tail(potted, wall_times, stop_time, n_walls, tail_end)
     return pieces, same_start, designed, potted, t_end
 
 
@@ -434,6 +500,37 @@ def piece_domain(PHISTAR, a, b):
 
 
 VERBOSE = os.environ.get("CERT_VERBOSE") == "1"
+PIECES_FILE = os.environ.get("CERT_PIECES")
+
+
+def read_pieces(path, dminus, dplus):
+    """The pieces of offsets listed in a stored output, as exact mpf
+    pairs, checked to be contiguous and to cover [-dminus, dplus]."""
+    import re
+
+    def val(txt):
+        txt = txt.strip()
+        if txt == "0":
+            return mp.mpf(0)
+        m = re.fullmatch(r"(-?\d+)\*2\^(-?\d+)", txt)
+        if m is None:
+            raise Fail(f"cannot read the offset {txt!r}")
+        man = int(m.group(1))
+        if man.bit_length() > S.PREC:
+            raise Fail("a stored offset has more bits than the working precision")
+        return mp.ldexp(mp.mpf(man), int(m.group(2)))      # exact
+    out = [(val(a), val(b)) for a, b in
+           re.findall(r"^\s+\[([^,\]]+), ([^\]]+)\]\s+timing pairs", open(path).read(), re.M)]
+    out.sort()
+    if not out:
+        raise Fail("no pieces found in the stored output")
+    if not (out[0][0] <= -dminus and out[-1][1] >= dplus):
+        raise Fail("the stored pieces do not cover the window")
+    if not all(out[i][1] == out[i + 1][0] for i in range(len(out) - 1)):
+        raise Fail("the stored pieces are not contiguous")
+    if not all(a < b for a, b in out):
+        raise Fail("an empty stored piece")
+    return out
 
 
 def main():
@@ -454,6 +551,11 @@ def main():
         dV = hi(iv.mpf(args[2] if len(args) > 2 else "0.01"))
         V = iv.mpf(w["v0"]) + iv.mpf([-dV, dV])
         vlabel = f"V0 in V0* +/- {mp.nstr(dV, 6)}"
+    if S.CLOSED:
+        if not (len(args) > 3 and S.V_ABS):
+            print("closed mode needs CERT_V_ABS=1 and the speeds VA VB")
+            return 1
+        vlabel = f"V_c(phi) < V0 <= {args[3]} m/s (closed mode from {args[2]} m/s)"
     min_width = mp.mpf(os.environ.get("CERT_MIN_WIDTH", "1e-91"))   # give up below this piece width
     S.check_admissible(w)
     import certify_miss as M
@@ -466,7 +568,18 @@ def main():
     rel = os.path.relpath(os.path.abspath(path), os.path.dirname(S.HERE)).replace(os.sep, "/")
     print(f"  witness: {rel}" + (f", Taylor models of degree {TM_DEGREE}" if TM_DEGREE else ", first-order centred forms"))
     t0 = time.time()
-    stack = [(-dminus, dplus)]
+    if PIECES_FILE:
+        try:
+            given = read_pieces(PIECES_FILE, dminus, dplus)
+        except Fail as exc:
+            print(f"\nNOT CERTIFIED: {exc}")
+            return 1
+        print(f"  verify mode: {len(given)} pieces of directions read from a "
+              f"stored output; no bisection")
+        stack = given[::-1]
+        min_width = mp.inf          # a piece that fails is not split
+    else:
+        stack = [(-dminus, dplus)]
     done = []
     tails = []
     n_try = 0
@@ -502,16 +615,21 @@ def main():
     done.sort()
     # the pieces of offsets are contiguous and cover [-dminus, dplus];
     # each was certified on a domain that contains it (piece_domain)
-    assert done[0][0] == -dminus and done[-1][1] == dplus
+    assert done[0][0] <= -dminus and done[-1][1] >= dplus
     assert all(done[i][1] == done[i + 1][0] for i in range(len(done) - 1))
     S.check_precision()
     widths = [b - a for a, b, _ in done]
     print(f"\npieces certified            : {len(done)} (of {n_try} tried)")
     print(f"piece widths                : {mp.nstr(min(widths), 4)} to "
           f"{mp.nstr(max(widths), 4)}")
-    print(f"min pocket entry speed      : {S.dn(min_pot, 6)} m/s "
-          f"(a lower bound, rounded down)")
+    if S.CLOSED:
+        print("min pocket entry speed      : positive for every stroke above "
+              "V_c (speed scaling); no bound")
+    else:
+        print(f"min pocket entry speed      : {S.dn(min_pot, 6)} m/s "
+              f"(a lower bound, rounded down)")
     print(f"cue ball after its last planned event: {S.tail_report(tails)}")
+    print(f"cue ball to the end of its motion: {S.tail_end_report(tails)}")
     print(f"wall time                   : {time.time() - t0:.1f} s")
     print("\npieces (offsets from phi*, exact; each is certified on a domain "
           "of directions that contains phi* plus the piece):")

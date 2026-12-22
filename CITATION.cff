@@ -20,7 +20,7 @@ type: software
 authors:
   - family-names: Kantor
     given-names: Avner
-    affiliation: "Israel Central Bureau of Statistics"
+    affiliation: "The Federmann Center for the Study of Rationality, The Hebrew University of Jerusalem; Israel Central Bureau of Statistics"
 year: 2026
 license: MIT
 keywords:

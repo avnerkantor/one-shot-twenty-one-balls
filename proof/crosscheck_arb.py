@@ -151,6 +151,11 @@ def main():
     for v in ("@-0.01", "@-0.005", "@0"):
         for d in ("-2.5e-5", "0", "4.45e-4", "9.15e-4"):
             cluster.append((v, d, "realizes", "Theorem E"))
+    # the depth in speed is small at the stored direction and at both ends
+    # of the certified interval of directions, and larger in the middle
+    for d in ("-2.5e-5", "0", "9.15e-4"):
+        cluster.append(("11.9", d, "deviates", "remark after Theorem E"))
+    cluster.append(("11.4", "4e-4", "realizes", "remark after Theorem E"))
     block("cluster", "construction/cluster_21.json", (57, 21, 15, 21), cluster)
 
     print("")

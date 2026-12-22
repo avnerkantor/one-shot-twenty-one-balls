@@ -4,12 +4,18 @@ mc_break.py -- Monte Carlo estimation of P(k) in Model M (Section 5).
 Uniform random strokes x = (V0, phi) on Omega = (0, V_MAX] x [0, 2pi)
 from the epsilon-separated opening configuration c0. Counts the number
 of object balls pocketed per stroke. Writes incremental results so long
-runs can be interrupted and resumed.
+runs can be interrupted and resumed; a resumed run replays the random
+stream of its seed, so the result is that of one run with that seed.
+
+The counts are statistics of a binary64 simulation of a sensitive
+system: another machine or another version of the mathematical library
+can give slightly different counts from the same seed. They are
+reproducible in distribution.
 
 Usage:
     python3 mc_break.py                 # main run (default n=20000)
     python3 mc_break.py 100000          # bigger run
-    python3 mc_break.py 4000 sens       # sensitivity grid, n per cell
+    python3 mc_break.py 1200 sens       # sensitivity grid, n per cell
 
 Outputs:
     mc_results.json      counts and metadata (updated incrementally)
@@ -68,9 +74,12 @@ def run_main(n_target, path="mc_results.json", seed=20260712):
         d = json.load(open(path))
         counts = {int(k): v for k, v in d["counts"].items()}
         n_done = d["n"]
-        seed = d["seed"] + n_done          # continue the stream
+        seed = d["seed"]
         print(f"resuming at n={n_done}")
     rng = random.Random(seed)
+    for _ in range(n_done):                # replay the stream: the run is
+        rng.uniform(1e-6, V_MAX)           # the one a single invocation
+        rng.uniform(0, 2 * math.pi)        # with this seed would give
     t0 = time.time()
     while n_done < n_target:
         m = min(CHUNK, n_target - n_done)

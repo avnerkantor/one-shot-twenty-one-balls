@@ -19,8 +19,8 @@ all twenty-one object balls itself.
 | the certificates | `proof/certificates/mpmath_point.txt`, `arb_point.txt`, `*_box1e-90.txt`, `box_search/` |
 | the certifiers | `proof/certify_mpmath.py`, `proof/certify_arb.py` |
 | Figure 1 | `figures/witness_layout.pdf` |
-| Figure 2 | `figures/pk_decay.pdf`, from `simulation/mc_break.py` |
-| the rarity estimate | `simulation/mc_break.py`, `simulation/mc_results.json`, `mc_sensitivity.json` |
+| Figure 2 | `figures/pk_decay.pdf`, from `simulation/mc_break.py` (the run in `simulation/stored_run_v2.3/`) |
+| the rarity estimate | `simulation/mc_break.py`, `simulation/stored_run_v2.3/mc_results.json`, `mc_sensitivity.json` there |
 | an independent replay | `animation/witness21_run.json` |
 
 **Reading the witness file.** The paper states the requirement twice:

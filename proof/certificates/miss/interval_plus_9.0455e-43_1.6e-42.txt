@@ -1,0 +1,16 @@
+directions phi* + [9.0455e-43, 1.6e-42], precision 1200 bits, centred forms in the direction; undecided intervals are bisected
+  phi* + [9.0455e-43, 9.0590830078125e-43]: MISS, event 56: b20 reaches cushion right after arc length <= 1.90410378619 m, before pocket C-br (arc length >= 1.90410380531 m)
+  phi* + [9.0590830078125e-43, 9.072666015625e-43]: MISS, event 56: b20 reaches cushion right after arc length <= 1.90407988395 m, before pocket C-br (arc length >= 1.90413110602 m)
+  phi* + [9.072666015625e-43, 9.09983203125e-43]: MISS, event 56: b20 reaches cushion right after arc length <= 1.90405600239 m, before pocket C-br (arc length >= 1.90415754263 m)
+  phi* + [9.09983203125e-43, 9.1541640625e-43]: MISS, event 56: b20 reaches cushion right after arc length <= 1.90400828257 m, before pocket C-br (arc length >= 1.90420873413 m)
+  phi* + [9.1541640625e-43, 9.262828125e-43]: MISS, event 56: b20 reaches cushion right after arc length <= 1.90391301607 m, before pocket C-br (arc length >= 1.90430432557 m)
+  phi* + [9.262828125e-43, 9.48015625e-43]: MISS, event 56: b20 reaches cushion right after arc length <= 1.90372317498 m, before pocket C-br (arc length >= 1.90446777774 m)
+  phi* + [9.48015625e-43, 9.9148125e-43]: MISS, event 56: b20 reaches cushion right after arc length <= 1.90334625559 m, before pocket C-br (arc length >= 1.90467840719 m)
+  phi* + [9.9148125e-43, 1.0784125e-42]: MISS, event 56: b20 reaches cushion right after arc length <= 1.90260342917 m, before pocket C-br (arc length >= 1.90457450611 m)
+  phi* + [1.0784125e-42, 1.252275e-42]: MISS, event 56: b20 reaches cushion right after arc length <= 1.90116151882 m, before pocket C-br (arc length >= 1.90123128414 m)
+  phi* + [1.252275e-42, 1.4261375e-42]: MISS, event 56: b20 reaches cushion right after arc length <= 1.89814875271 m, before pocket C-br (arc length >= 1.90417282913 m)
+  phi* + [1.4261375e-42, 1.51306875e-42]: MISS, event 56: b20 reaches cushion right after arc length <= 1.89509229147 m, before pocket C-br (arc length >= 1.91797495551 m)
+  phi* + [1.51306875e-42, 1.6e-42]: MISS, event 56: b20 reaches cushion right after arc length <= 1.89361338994 m, before pocket C-br (arc length >= 1.92155578004 m)
+
+CERTIFIED MISS: no stroke with direction in phi* + [9.0455e-43, 1.6e-42], at any speed, follows the witness's event list (12 intervals).
+wall time: 3.7 s
