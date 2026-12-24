@@ -9,6 +9,9 @@ C(i), C(ii), D(i), D(ii), D(iii) and E are written as statements and taken as
 explicit hypotheses by the theorems that use them. Their proofs are the
 interval-arithmetic certificates in [`../proof/`](../proof/).
 
+An independent build by Paperlane (no `sorry`, standard axioms only) is reported
+[here](https://pragyaangaur.dev/paperlane/lean/avnerkantor/one-shot-twenty-one-balls.html).
+
 ## What is proved in Lean
 
 | paper | Lean name |
